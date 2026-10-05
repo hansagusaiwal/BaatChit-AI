@@ -1,0 +1,16 @@
+Train: 0/1102 pairs exceed configured lengths.
+Validation: 0/236 pairs exceed configured lengths.
+{'epoch': 1, 'train_loss': 6.766105461314552, 'valid_loss': 5.976937402262496}
+{'epoch': 2, 'train_loss': 5.569309650043751, 'valid_loss': 5.464790484801238}
+{'epoch': 3, 'train_loss': 5.100509124723314, 'valid_loss': 5.244562183281733}
+{'epoch': 4, 'train_loss': 4.799345807451355, 'valid_loss': 5.116517912487092}
+{'epoch': 5, 'train_loss': 4.563560426236677, 'valid_loss': 5.03898421278128}
+{'epoch': 6, 'train_loss': 4.357475903094464, 'valid_loss': 4.979396299985421}
+{'epoch': 7, 'train_loss': 4.173164219140906, 'valid_loss': 4.951865606694532}
+{'epoch': 8, 'train_loss': 4.007157435844922, 'valid_loss': 4.92950173925166}
+{'epoch': 9, 'train_loss': 3.8596110149158473, 'valid_loss': 4.927762770530912}
+{'epoch': 10, 'train_loss': 3.7183278824276007, 'valid_loss': 4.932291828691924}
+{'epoch': 11, 'train_loss': 3.587526519662618, 'valid_loss': 4.945706671176676}
+{'epoch': 12, 'train_loss': 3.4612360910504725, 'valid_loss': 4.963998979327937}
+{'epoch': 13, 'train_loss': 3.3344613736544018, 'valid_loss': 4.993280575588003}
+Early stopping: validation loss stopped improving.

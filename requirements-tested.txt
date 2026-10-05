@@ -1,0 +1,7 @@
+torch==2.14.1
+streamlit==1.64.0
+pandas==2.2.3
+requests==2.34.2
+pydub==0.25.1
+python-dotenv==1.2.4
+rouge-score==0.1.2

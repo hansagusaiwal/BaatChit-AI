@@ -1,0 +1,11 @@
+{
+  "completed_epochs": 13,
+  "selected_epoch": 9,
+  "selected_validation_loss": 4.927762770530912,
+  "vocabulary_size": 13612,
+  "embedding": 96,
+  "hidden": 128,
+  "source_length": 8192,
+  "target_length": 320,
+  "checkpoint_sha256": "4bf0ea277cde71ca093ef13923f166b0c4aabf2eb7de8e30698b481306de9180"
+}

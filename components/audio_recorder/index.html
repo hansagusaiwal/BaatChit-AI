@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Audio Recorder</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: transparent;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 0.5rem 0 1rem 0;
+      overflow: hidden;
+      color: #1E293B;
+    }
+    .recorder-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      width: 100%;
+    }
+    .button-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 160px;
+      height: 160px;
+    }
+
+    /* Thin loading ring during permission request */
+    .loading-ring {
+      position: absolute;
+      width: 116px;
+      height: 116px;
+      border-radius: 50%;
+      border: 3px solid rgba(15, 169, 88, 0.2);
+      border-top-color: #0FA958;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .requesting .loading-ring {
+      opacity: 1;
+      animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    /* Soft expanding green rings during recording */
+    .ring {
+      position: absolute;
+      width: 105px;
+      height: 105px;
+      border-radius: 50%;
+      border: 2px solid rgba(15, 169, 88, 0.55);
+      opacity: 0;
+      pointer-events: none;
+    }
+    .recording .ring-1 {
+      animation: ring-pulse 1.8s cubic-bezier(0, 0.2, 0.8, 1) infinite;
+    }
+    .recording .ring-2 {
+      animation: ring-pulse 1.8s cubic-bezier(0, 0.2, 0.8, 1) 0.6s infinite;
+    }
+    @keyframes ring-pulse {
+      0% {
+        transform: scale(1);
+        opacity: 0.7;
+      }
+      100% {
+        transform: scale(1.45);
+        opacity: 0;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .recording .ring-1,
+      .recording .ring-2 {
+        animation: none !important;
+        opacity: 0 !important;
+      }
+      .requesting .loading-ring {
+        animation: none !important;
+      }
+    }
+
+    /* Primary Mic Button */
+    .mic-button {
+      position: relative;
+      z-index: 2;
+      width: 105px;
+      height: 105px;
+      border-radius: 50%;
+      border: none;
+      background: #0FA958;
+      color: #FFFFFF;
+      box-shadow: 0 10px 25px rgba(15, 169, 88, 0.35);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      outline: none;
+      transition: transform 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .mic-button:hover {
+      transform: scale(1.04);
+      background: #0D964D;
+      box-shadow: 0 14px 30px rgba(15, 169, 88, 0.45);
+    }
+    .mic-button:focus-visible {
+      box-shadow: 0 0 0 4px rgba(15, 169, 88, 0.4);
+    }
+    .mic-button svg {
+      width: 44px;
+      height: 44px;
+      fill: #FFFFFF;
+      transition: opacity 0.15s ease;
+    }
+
+    /* Sub-button Labels & Timers */
+    .status-text {
+      margin-top: 0.6rem;
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: #64748B;
+      text-align: center;
+      min-height: 1.4rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .status-text.recording-text {
+      color: #0FA958;
+      font-weight: 600;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    .red-dot {
+      display: inline-block;
+      color: #EF4444;
+      font-size: 0.85rem;
+      margin-right: 0.35rem;
+      animation: blink 1.2s ease-in-out infinite;
+    }
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    .error-text {
+      margin-top: 0.5rem;
+      font-size: 0.82rem;
+      color: #DC2626;
+      background: #FEF2F2;
+      border: 1px solid #FCA5A5;
+      padding: 0.35rem 0.75rem;
+      border-radius: 6px;
+      text-align: center;
+      max-width: 300px;
+    }
+  </style>
+</head>
+<body>
+  <div class="recorder-container" id="container">
+    <div class="button-wrapper">
+      <div class="loading-ring"></div>
+      <div class="ring ring-1"></div>
+      <div class="ring ring-2"></div>
+      <button class="mic-button" id="recordBtn" aria-label="Record audio" tabindex="0">
+        <!-- Clean White Microphone SVG Icon -->
+        <svg id="micIcon" viewBox="0 0 24 24">
+          <path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z"/>
+          <path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/>
+        </svg>
+        <!-- White Stop SVG Icon -->
+        <svg id="stopIcon" viewBox="0 0 24 24" style="display: none;">
+          <rect x="6" y="6" width="12" height="12" rx="2" ry="2"/>
+        </svg>
+      </button>
+    </div>
+    <div class="status-text" id="statusText">Click to record</div>
+    <div class="error-text" id="errorText" style="display: none;"></div>
+  </div>
+
+  <script>
+    // Streamlit Component Protocol Communications
+    function postStreamlitMessage(type, data) {
+      window.parent.postMessage({
+        isStreamlitMessage: true,
+        type: type,
+        ...data
+      }, "*");
+    }
+
+    function setComponentValue(value) {
+      postStreamlitMessage("streamlit:setComponentValue", { value: value });
+    }
+
+    function setFrameHeight(height) {
+      postStreamlitMessage("streamlit:setFrameHeight", { height: height || 205 });
+    }
+
+    function initStreamlitHandshake() {
+      postStreamlitMessage("streamlit:componentReady", { apiVersion: 1 });
+      setFrameHeight(205);
+    }
+
+    window.addEventListener("message", function(event) {
+      if (event.data && event.data.type === "streamlit:render") {
+        setFrameHeight(205);
+      }
+    });
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", initStreamlitHandshake);
+    } else {
+      initStreamlitHandshake();
+    }
+
+    // State Variables
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let state = 'idle'; // 'idle' | 'requesting' | 'recording'
+    let timerInterval = null;
+    let startTime = 0;
+    let mediaStream = null;
+
+    const recordBtn = document.getElementById("recordBtn");
+    const micIcon = document.getElementById("micIcon");
+    const stopIcon = document.getElementById("stopIcon");
+    const statusText = document.getElementById("statusText");
+    const errorText = document.getElementById("errorText");
+    const container = document.getElementById("container");
+
+    function showError(msg) {
+      errorText.textContent = msg;
+      errorText.style.display = "block";
+      setFrameHeight(235);
+    }
+
+    function clearError() {
+      errorText.textContent = "";
+      errorText.style.display = "none";
+      setFrameHeight(205);
+    }
+
+    function formatTime(seconds) {
+      const mins = Math.floor(seconds / 60);
+      const secs = seconds % 60;
+      return String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
+    }
+
+    async function handleMicClick() {
+      clearError();
+
+      if (state === 'idle') {
+        // Step 1: Transition to Requesting state
+        state = 'requesting';
+        container.className = "recorder-container requesting";
+        statusText.className = "status-text";
+        statusText.textContent = "Requesting mic access…";
+
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          showError("Microphone not supported in this browser.");
+          resetToIdle();
+          return;
+        }
+
+        try {
+          mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        } catch (err) {
+          if (err.name === "NotAllowedError" || err.name === "PermissionDeniedError") {
+            showError("Microphone permission denied.");
+          } else if (err.name === "NotFoundError" || err.name === "DevicesNotFoundError") {
+            showError("No microphone found.");
+          } else {
+            showError("Microphone access failed.");
+          }
+          resetToIdle();
+          return;
+        }
+
+        // Step 2: Initialize MediaRecorder
+        audioChunks = [];
+        let mimeType = 'audio/webm';
+        if (MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) {
+          mimeType = 'audio/webm;codecs=opus';
+        } else if (MediaRecorder.isTypeSupported('audio/mp4')) {
+          mimeType = 'audio/mp4';
+        } else if (MediaRecorder.isTypeSupported('audio/ogg')) {
+          mimeType = 'audio/ogg';
+        }
+
+        try {
+          mediaRecorder = new MediaRecorder(mediaStream, { mimeType: mimeType });
+        } catch (e) {
+          mediaRecorder = new MediaRecorder(mediaStream);
+        }
+
+        mediaRecorder.ondataavailable = function(e) {
+          if (e.data && e.data.size > 0) {
+            audioChunks.push(e.data);
+          }
+        };
+
+        mediaRecorder.onstop = function() {
+          cleanupTracks();
+          clearInterval(timerInterval);
+
+          if (audioChunks.length === 0) {
+            showError("Recording failed: no audio captured.");
+            resetToIdle();
+            return;
+          }
+
+          const actualMime = mediaRecorder.mimeType || 'audio/webm';
+          const blob = new Blob(audioChunks, { type: actualMime });
+
+          const reader = new FileReader();
+          reader.onloadend = function() {
+            const base64Data = reader.result.split(',')[1];
+            let ext = 'webm';
+            if (actualMime.includes('mp4') || actualMime.includes('m4a')) ext = 'm4a';
+            else if (actualMime.includes('ogg')) ext = 'ogg';
+            else if (actualMime.includes('wav')) ext = 'wav';
+
+            setComponentValue({
+              audio_b64: base64Data,
+              mime_type: actualMime,
+              filename: 'recording.' + ext,
+              timestamp: Date.now()
+            });
+          };
+          reader.readAsDataURL(blob);
+
+          resetToIdle();
+        };
+
+        // Step 3: Start recording & transition UI ONLY when capture actually starts
+        mediaRecorder.start(100);
+        state = 'recording';
+
+        container.className = "recorder-container recording";
+        micIcon.style.display = "none";
+        stopIcon.style.display = "block";
+        recordBtn.setAttribute("aria-label", "Stop recording");
+
+        startTime = Math.floor(Date.now() / 1000);
+        statusText.className = "status-text recording-text";
+        statusText.innerHTML = '<span class="red-dot">●</span> Recording… 00:00';
+
+        timerInterval = setInterval(function() {
+          const elapsed = Math.floor(Date.now() / 1000) - startTime;
+          statusText.innerHTML = '<span class="red-dot">●</span> Recording… ' + formatTime(elapsed);
+        }, 1000);
+
+      } else if (state === 'recording') {
+        // Stop recording
+        if (mediaRecorder && mediaRecorder.state !== "inactive") {
+          try {
+            mediaRecorder.requestData();
+          } catch(e) {}
+          mediaRecorder.stop();
+        } else {
+          cleanupTracks();
+          resetToIdle();
+        }
+      }
+    }
+
+    function cleanupTracks() {
+      if (mediaStream) {
+        mediaStream.getTracks().forEach(track => track.stop());
+        mediaStream = null;
+      }
+    }
+
+    function resetToIdle() {
+      state = 'idle';
+      container.className = "recorder-container";
+      micIcon.style.display = "block";
+      stopIcon.style.display = "none";
+      recordBtn.setAttribute("aria-label", "Record audio");
+      statusText.className = "status-text";
+      statusText.textContent = "Click to record";
+      clearInterval(timerInterval);
+    }
+
+    recordBtn.addEventListener("click", handleMicClick);
+    recordBtn.addEventListener("keydown", function(e) {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        handleMicClick();
+      }
+    });
+  </script>
+</body>
+</html>

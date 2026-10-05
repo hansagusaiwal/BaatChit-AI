@@ -1,0 +1,14 @@
+{
+  "source": "https://docs.google.com/spreadsheets/d/1XGW8PMu0GZ6Xep0Eqc5Jb-DK4ObFrMNGrSctLuSOW8g/edit",
+  "source_sha256": "f8e6747c9678a787791ef6f5307932697daccec7e7183ac58f923281ae4951d9",
+  "python": "3.12.14",
+  "seed": 42,
+  "max_epochs": 20,
+  "architecture": "Local LSTM encoder-decoder with Luong dot-product attention",
+  "decoder_initialization": "last non-padding encoder hidden state; zero cell state",
+  "split_files": {
+    "valid.csv": "1b3f1a99d1657523dba66a3116d9654e12d55f90ed5df218e24cf1572efdb8b7",
+    "train.csv": "41ee59877ad7d84661ed25f44e4a5e9ddaff36e56d51fe919b476434d747b691",
+    "test.csv": "d8420e12dac84aa704e46e25522ee3c4cc7ef86bdb399fcbdfbb261fd2ea1205"
+  }
+}
